@@ -11,23 +11,5 @@
                 wp.codeEditor.initialize($(this), cm_settings);
             });
         }
-
-        // Banner active toggle
-        var config = window.umaniCCAdmin || {};
-        var $checkbox = $('#' + config.bannerActiveId);
-        var $sections = $('.banner-active');
-
-        if ($checkbox.length) {
-            function toggleSections() {
-                if ($checkbox.is(':checked')) {
-                    $sections.slideDown();
-                } else {
-                    $sections.slideUp();
-                }
-            }
-
-            toggleSections();
-            $checkbox.on('change', toggleSections);
-        }
     });
 })(jQuery);

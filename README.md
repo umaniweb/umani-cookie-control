@@ -7,6 +7,8 @@ Plugin WordPress de bannière de consentement RGPD avec **Google Consent Mode v2
 ## Fonctionnalités
 
 - Bannière de consentement configurable (texte, libellés des boutons, couleurs)
+- **Mode test** : tant qu'il manque le tag ou la page de politique de confidentialité, seuls les administrateurs connectés voient la bannière, avec une ligne qui dit ce qui manque
+- Lien pour changer ses choix ou retirer son consentement, ajouté au bas de la politique de confidentialité
 - **Consent Mode v2** complet : `ad_storage`, `ad_user_data`, `ad_personalization`, `analytics_storage`, `personalization_storage`, `functionality_storage`, `security_storage`
 - Choix granulaire par catégorie : **Nécessaires** · **Analytiques** · **Marketing**
 - Compatible **WPML** (textes multilingues)
@@ -39,7 +41,7 @@ Le dossier du plugin doit s'appeler exactement `umani-cookie-control`, sans quoi
 
 ## Configuration
 
-### 1. Tag de suivi (obligatoire pour activer la bannière)
+### 1. Tag de suivi
 
 **Cookies → Tags et code**
 
@@ -56,24 +58,25 @@ Dans tous les cas, le plugin initialise le Consent Mode v2 **avant** le tag : il
 
 Le Consent Mode v2 est compris à l'identique par Tag Manager et par `gtag.js`. Un identifiant Analytics 4 seul suffit donc à faire fonctionner la bannière, sans conteneur Tag Manager.
 
+Sans tag, la bannière reste en mode test (section suivante).
+
 > Supprimer tout code Tag Manager ou Analytics préexistant sur le site avant de configurer le tag, afin d'éviter un double chargement.
 
 ### 2. Bannière de consentement
 
 **Cookies → Bannière**
 
-Le formulaire n'apparaît que si un tag est configuré et si une page de politique de confidentialité est publiée. La bannière s'affiche en façade lorsque les trois conditions suivantes sont réunies :
+Tous les réglages restent modifiables, tag saisi ou non. Une fois la case **Activer la bannière** cochée :
 
-- Un tag est déclaré dans **Tags et code**, par identifiant ou par snippet
-- Une page de politique de confidentialité est publiée dans **Réglages > Vie privée**
-- La case **Activer la bannière** est cochée
+- si un tag est déclaré dans **Tags et code** (par identifiant ou par snippet) et qu'une page de politique de confidentialité est publiée dans **Réglages › Confidentialité**, la bannière s'affiche à tous les visiteurs ;
+- s'il manque l'un des deux, elle passe en **mode test** : seuls les administrateurs connectés la voient, avec en tête une ligne qui dit ce qui manque, par exemple « Bannière en mode test : il manque un tag, à saisir dans Cookies › Tags et code ». Un avis le rappelle aussi en haut de **Cookies › Bannière**.
 
 Options disponibles :
 
 | Groupe | Champs |
 |---|---|
 | Texte | Texte de la bannière |
-| Boutons | Politique, Accepter tout, Refuser, Paramétrer, Sauvegarder les préférences |
+| Boutons | Politique, Accepter tout, Refuser, Paramétrer, Sauvegarder les préférences, Changer ses choix |
 | Couleurs | Fond, texte, lien, fond du bouton, texte du bouton |
 
 ### 3. Traduction (WPML)
@@ -93,9 +96,10 @@ Chaque catégorie accorde ses signaux Consent Mode :
 | Marketing | `ad_storage`, `ad_user_data`, `ad_personalization` | refusés |
 
 - Les signaux par défaut sont posés avant le chargement du tag, puis mis à jour selon le choix du visiteur.
-- Le choix est enregistré dans le cookie `umani_consent` (`Secure`, `SameSite=Lax`) : 365 jours si au moins une catégorie facultative est acceptée, 1 jour si tout est refusé. La bannière réapparaît donc le lendemain d'un refus total.
+- Le choix est enregistré dans le cookie `umani_consent` (`Secure`, `SameSite=Lax`) pour 365 jours, qu'il accepte ou qu'il refuse.
 - Une fois le choix fait, la bannière n'est plus affichée sur les pages suivantes.
-- Aucun lien ne permet pour l'instant de rouvrir les préférences : pour changer d'avis, le visiteur supprime le cookie `umani_consent` de son navigateur.
+- Le lien **Changer mes choix de témoins** (libellé réglable dans **Cookies › Bannière**) est ajouté au bas de la page de politique de confidentialité : il rouvre la bannière, où le visiteur accepte, refuse ou retire une catégorie. Tout lien vers `#umani-cc-preferences`, dans un menu, le pied de page ou une page, fait de même ; si le texte de la politique en contient déjà un, celui du bas n'est pas ajouté.
+- Le texte par défaut demande un consentement exprès. L'ancien texte par défaut (« En poursuivant votre navigation, vous acceptez… »), resté en base sur les sites qui ne l'avaient pas modifié, est retiré à la mise à jour 2.3.0 : le nouveau texte par défaut le remplace.
 
 ---
 
@@ -177,6 +181,7 @@ umani-cookie-control/
 ├── umani-cookie-control.php     # Bootstrap du plugin
 ├── app/
 │   ├── Plugin.php               # Orchestrateur principal
+│   ├── Setup.php                # Tag et politique : ce qui manque (mode test)
 │   ├── Admin.php                # Pages d'administration
 │   ├── Front.php                # Rendu front-end
 │   ├── Config/

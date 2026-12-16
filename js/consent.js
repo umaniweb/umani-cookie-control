@@ -2,8 +2,9 @@
     'use strict';
 
     var COOKIE_NAME = 'umani_consent';
-    var ACCEPT_DAYS = 365;
-    var REJECT_DAYS = 1;
+    var CONSENT_DAYS = 365;
+    var PREFERENCES_HASH = '#umani-cc-preferences';
+    var opener = null;
 
     function getCookie(name) {
         var match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
@@ -59,19 +60,19 @@
     function acceptAll(save) {
         var choices = buildChoices(true);
         if (save !== false) {
-            saveConsent(choices, ACCEPT_DAYS);
+            saveConsent(choices);
         }
         return choices;
     }
 
     function rejectAll() {
         var choices = buildChoices(false);
-        saveConsent(choices, REJECT_DAYS);
+        saveConsent(choices);
         return choices;
     }
 
-    function saveConsent(choices, days) {
-        setCookie(COOKIE_NAME, JSON.stringify(choices), days);
+    function saveConsent(choices) {
+        setCookie(COOKIE_NAME, JSON.stringify(choices), CONSENT_DAYS);
 
         if (typeof umaniUpdateConsent === 'function') {
             umaniUpdateConsent(choices);
@@ -144,26 +145,37 @@
         return choices;
     }
 
-    function hasAnyAccepted(choices) {
-        for (var key in choices) {
-            var categories = getCategories();
-            if (categories[key] && !categories[key].required && choices[key]) {
-                return true;
+    function setToggles(choices) {
+        var toggles = document.querySelectorAll('.umani-cc-toggle');
+        for (var i = 0; i < toggles.length; i++) {
+            if (!toggles[i].disabled) {
+                toggles[i].checked = !!choices && choices[toggles[i].getAttribute('data-category')] === true;
             }
         }
-        return false;
+    }
+
+    function openBanner(trigger) {
+        opener = trigger || null;
+        setToggles(getSavedConsent());
+        showMainView();
+        showBanner();
+        var first = document.querySelector('#umani-cc-main button');
+        if (first) first.focus();
+    }
+
+    function closeBanner() {
+        hideBanner();
+        if (opener) opener.focus();
+        opener = null;
+    }
+
+    function preferencesLink(target) {
+        var link = target && target.closest ? target.closest('a[href]') : null;
+        var href = link ? link.getAttribute('href') : '';
+        return href.slice(-PREFERENCES_HASH.length) === PREFERENCES_HASH ? link : null;
     }
 
     function init() {
-        var saved = getSavedConsent();
-
-        if (saved) {
-            hideBanner();
-            return;
-        }
-
-        showBanner();
-
         var acceptBtn = document.getElementById('umani-cc-accept');
         var rejectBtn = document.getElementById('umani-cc-reject');
         var settingsBtn = document.getElementById('umani-cc-settings-toggle');
@@ -172,30 +184,45 @@
         if (acceptBtn) {
             acceptBtn.addEventListener('click', function () {
                 acceptAll(true);
-                hideBanner();
+                closeBanner();
             });
         }
 
         if (rejectBtn) {
             rejectBtn.addEventListener('click', function () {
                 rejectAll();
-                hideBanner();
+                closeBanner();
             });
         }
 
         if (settingsBtn) {
             settingsBtn.addEventListener('click', function () {
+                setToggles(getSavedConsent());
                 showPreferencesView();
             });
         }
 
         if (saveBtn) {
             saveBtn.addEventListener('click', function () {
-                var choices = getTogglesChoices();
-                var days = hasAnyAccepted(choices) ? ACCEPT_DAYS : REJECT_DAYS;
-                saveConsent(choices, days);
-                hideBanner();
+                saveConsent(getTogglesChoices());
+                closeBanner();
             });
+        }
+
+        document.addEventListener('click', function (e) {
+            var link = preferencesLink(e.target);
+            if (link) {
+                e.preventDefault();
+                openBanner(link);
+            }
+        });
+
+        if (window.location.hash === PREFERENCES_HASH) {
+            openBanner(null);
+        } else if (getSavedConsent()) {
+            hideBanner();
+        } else {
+            showBanner();
         }
     }
 

@@ -46,15 +46,11 @@ class Admin
 
     public function renderCodeInsertionPage(): void
     {
-        $state = $this->getSetupState();
-        $this->addCodeInsertionNotices($state);
         include UMANI_CC_DIR . '/views/admin/page-code-insertion.php';
     }
 
     public function renderBannerPage(): void
     {
-        $state = $this->getSetupState();
-        $this->addBannerNotices($state);
         include UMANI_CC_DIR . '/views/admin/page-banner.php';
     }
 
@@ -94,31 +90,5 @@ class Admin
             </p>
         </form>
         <?php
-    }
-
-    private function getSetupState(): array
-    {
-        $privacyPage = get_option('wp_page_for_privacy_policy');
-        $tagId = (string) get_option($this->slug . '-tag-id', '');
-        $headCode = (string) get_option($this->slug . '-head', '');
-
-        return [
-            'hasPrivacy'  => (bool) $privacyPage && get_post_status($privacyPage) === 'publish',
-            'hasTracking' => $tagId !== '' || trim($headCode) !== '',
-        ];
-    }
-
-    private function addCodeInsertionNotices(array $state): void
-    {
-        add_action('admin_notices', function () use ($state) {
-            include UMANI_CC_DIR . '/views/admin/notices/code-insertion-notice.php';
-        });
-    }
-
-    private function addBannerNotices(array $state): void
-    {
-        add_action('admin_notices', function () use ($state) {
-            include UMANI_CC_DIR . '/views/admin/notices/banner-notice.php';
-        });
     }
 }

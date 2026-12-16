@@ -47,7 +47,7 @@ return [
                 'type'        => 'integer',
                 'render'      => 'checkbox',
                 'label'       => 'Activer la bannière',
-                'description' => 'La bannière s\'affiche en façade uniquement si une page de politique de confidentialité est publiée dans <strong>Réglages &rsaquo; Vie privée</strong>.',
+                'description' => 'Tant qu\'il manque un tag ou une page de politique de confidentialité publiée, la bannière reste en mode test : seuls les administrateurs connectés la voient, avec une ligne qui dit ce qui manque.',
                 'sanitize'    => 'absint',
             ],
         ],
@@ -55,11 +55,6 @@ return [
     'banner-text' => [
         'section_title' => '',
         'page'          => 'banner',
-        'section_args'  => [
-            'before_section' => '<section class="%s">',
-            'after_section'  => '</section>',
-            'section_class'  => 'banner-active',
-        ],
         'fields' => [
             'banner-text' => [
                 'type'     => 'string',
@@ -68,9 +63,9 @@ return [
                 'sanitize' => 'sanitize_textarea_field',
                 'i18n'     => true,
                 'defaults' => [
-                    'fr' => '{site_name} utilise des cookies pour vous offrir une expérience plus fluide, adapter les contenus à vos préférences et analyser les performances générales. En poursuivant votre navigation, vous acceptez l\'utilisation de ces technologies.',
-                    'en' => '{site_name} uses cookies to offer you a smoother experience, tailor content to your preferences, and analyze overall performance. By continuing to browse, you accept the use of these technologies.',
-                    'es' => '{site_name} utiliza cookies para ofrecerte una experiencia más fluida, adaptar los contenidos a tus preferencias y analizar el rendimiento general. Al continuar navegando, aceptas el uso de estas tecnologías.',
+                    'fr' => '{site_name} utilise des témoins (cookies) nécessaires à son fonctionnement. Avec votre accord, le site utilise aussi des témoins de mesure d\'audience et de marketing. Vous pouvez tout accepter, tout refuser ou choisir par catégorie, et changer d\'avis à tout moment.',
+                    'en' => '{site_name} uses cookies that are necessary for it to work. With your consent, it also uses analytics and marketing cookies. You can accept all, reject all or choose by category, and change your mind at any time.',
+                    'es' => '{site_name} utiliza cookies necesarias para su funcionamiento. Con su consentimiento, también utiliza cookies de análisis y de marketing. Puede aceptarlas todas, rechazarlas todas o elegir por categoría, y cambiar de opinión en cualquier momento.',
                 ],
             ],
         ],
@@ -78,11 +73,6 @@ return [
     'banner-buttons' => [
         'section_title' => 'Textes des boutons',
         'page'          => 'banner',
-        'section_args'  => [
-            'before_section' => '<section class="%s">',
-            'after_section'  => '</section>',
-            'section_class'  => 'banner-active',
-        ],
         'fields' => [
             'banner-readMore-text' => [
                 'type'     => 'string',
@@ -93,8 +83,8 @@ return [
                 'i18n'     => true,
                 'defaults' => [
                     'fr' => 'Politique de confidentialité',
-                    'en' => 'Read more',
-                    'es' => 'Leer más',
+                    'en' => 'Privacy policy',
+                    'es' => 'Política de privacidad',
                 ],
             ],
             'banner-accept-text' => [
@@ -149,16 +139,25 @@ return [
                     'es' => 'Guardar preferencias',
                 ],
             ],
+            'banner-reopen-text' => [
+                'type'        => 'string',
+                'render'      => 'input',
+                'input_type'  => 'text',
+                'label'       => 'Changer ses choix',
+                'description' => 'Lien ajouté au bas de la page de politique de confidentialité, qui rouvre la bannière. Tout lien vers <code>#umani-cc-preferences</code>, dans un menu ou une page, la rouvre aussi ; si le texte de la politique en contient déjà un, celui du bas n\'est pas ajouté.',
+                'sanitize'    => 'sanitize_text_field',
+                'i18n'        => true,
+                'defaults'    => [
+                    'fr' => 'Changer mes choix de témoins',
+                    'en' => 'Change my cookie choices',
+                    'es' => 'Cambiar mis preferencias de cookies',
+                ],
+            ],
         ],
     ],
     'banner-colors' => [
         'section_title' => 'Couleurs de la bannière',
         'page'          => 'banner',
-        'section_args'  => [
-            'before_section' => '<section class="%s">',
-            'after_section'  => '</section>',
-            'section_class'  => 'banner-active',
-        ],
         'fields' => [
             'banner-color' => [
                 'type'     => 'string',

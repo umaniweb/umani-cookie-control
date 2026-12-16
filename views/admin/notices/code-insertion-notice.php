@@ -1,11 +1,11 @@
 <?php defined('ABSPATH') || exit; ?>
 
-<?php if (empty($state['hasTracking'])) : ?>
+<?php if (!\UMANI\Setup::hasTag()) : ?>
     <div class="notice notice-warning">
         <p>
             <strong>Aucun tag n'est configuré.</strong>
             Renseignez un identifiant Tag Manager ou Analytics ci-dessous, ou collez votre propre snippet dans le champ <code>&lt;head&gt;</code>.
-            Sans tag, la bannière n'a rien à piloter.
+            Sans tag, la bannière reste en mode test : seuls les administrateurs connectés la voient.
         </p>
     </div>
 <?php endif; ?>
@@ -22,7 +22,7 @@
         Le choix du visiteur met ces valeurs à jour sans rechargement de page.
     </p>
     <p>
-        Le consentement est conservé 1 an en cas d'acceptation, 24 heures en cas de refus.
+        Ce choix est conservé un an, acceptation comme refus. Le visiteur en change par le lien ajouté au bas de la politique de confidentialité, ou par tout lien vers <code>#umani-cc-preferences</code>.
         <a href="https://developers.google.com/tag-platform/devguides/consent" target="_blank" rel="noopener">Documentation Consent Mode v2</a>
         &middot;
         <a href="https://tagmanager.google.com/" target="_blank" rel="noopener">Google Tag Manager</a>

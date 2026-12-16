@@ -9,9 +9,12 @@ use UMANI\Tag\TagId;
 
 class Front
 {
+    private const PREFERENCES_HASH = '#umani-cc-preferences';
+
     private string $slug;
     private I18nService $i18n;
     private bool $bodyOpened = false;
+    private ?array $textDefaults = null;
 
     public function __construct(string $slug)
     {
@@ -23,10 +26,11 @@ class Front
         add_action('wp_body_open', [$this, 'renderBodyCode']);
         add_action('wp_footer', [$this, 'renderBodyCodeFallback']);
 
-        if ($this->isBannerEnabled()) {
+        if ($this->getOption('banner-active')) {
             add_action('wp_body_open', [$this, 'renderBanner']);
             add_action('wp_footer', [$this, 'renderBannerFallback']);
             add_action('wp_enqueue_scripts', [$this, 'enqueueAssets']);
+            add_filter('the_content', [$this, 'appendPreferencesLink'], 20);
         }
     }
 
@@ -69,6 +73,10 @@ class Front
 
     public function renderBanner(): void
     {
+        if (!$this->isBannerShown()) {
+            return;
+        }
+
         $vars = $this->getBannerVars();
         extract($vars, EXTR_SKIP);
         include UMANI_CC_DIR . '/views/banner.php';
@@ -83,6 +91,10 @@ class Front
 
     public function enqueueAssets(): void
     {
+        if (!$this->isBannerShown()) {
+            return;
+        }
+
         wp_enqueue_style(
             'umani-cc-banner',
             UMANI_CC_URL . 'css/banner.css',
@@ -122,6 +134,24 @@ class Front
         wp_localize_script('umani-cc-consent', 'umaniCC', [
             'categories' => $categoriesForJs,
         ]);
+    }
+
+    public function appendPreferencesLink(mixed $content): mixed
+    {
+        if (!is_string($content) || !in_the_loop() || !is_main_query() || !$this->isBannerShown()) {
+            return $content;
+        }
+
+        $pageId = $this->getPrivacyPageId();
+        if (!$pageId || get_the_ID() !== $pageId || str_contains($content, self::PREFERENCES_HASH)) {
+            return $content;
+        }
+
+        return $content . sprintf(
+            '<p class="umani-cc-reopen"><a href="%s">%s</a></p>',
+            esc_attr(self::PREFERENCES_HASH),
+            esc_html($this->getText('banner-reopen-text'))
+        );
     }
 
     private function renderTagSnippet(): void
@@ -246,7 +276,6 @@ class Front
 
     private function getBannerVars(): array
     {
-        $lang = $this->i18n->hasWpml() ? $this->i18n->getCurrentLanguage() : null;
         $categories = require UMANI_CC_DIR . '/app/Config/consent-categories.php';
         $currentLang = $this->i18n->getCurrentLanguage();
 
@@ -259,13 +288,16 @@ class Front
             ];
         }
 
+        $missing = Setup::describeMissing();
+
         return [
-            'bannerText'            => $this->getI18nOption('banner-text', $lang) ?: $this->getDefaultBannerText(),
-            'textAccept'            => $this->getI18nOption('banner-accept-text', $lang) ?: $this->i18n->getDefault(['fr' => 'Accepter tout', 'en' => 'Accept all', 'es' => 'Aceptar todo'], $currentLang),
-            'textReject'            => $this->getI18nOption('banner-reject-text', $lang) ?: $this->i18n->getDefault(['fr' => 'Refuser', 'en' => 'Reject', 'es' => 'Rechazar'], $currentLang),
-            'textReadMore'          => $this->getI18nOption('banner-readMore-text', $lang) ?: $this->i18n->getDefault(['fr' => 'Politique de confidentialité', 'en' => 'Privacy policy', 'es' => 'Política de privacidad'], $currentLang),
-            'textSettings'          => $this->getI18nOption('banner-settings-text', $lang) ?: $this->i18n->getDefault(['fr' => 'Paramétrer', 'en' => 'Settings', 'es' => 'Configurar'], $currentLang),
-            'textSave'              => $this->getI18nOption('banner-save-text', $lang) ?: $this->i18n->getDefault(['fr' => 'Sauvegarder', 'en' => 'Save', 'es' => 'Guardar'], $currentLang),
+            'testNotice'            => $missing === '' ? '' : 'Bannière en mode test&nbsp;: il manque ' . $missing,
+            'bannerText'            => $this->getText('banner-text'),
+            'textAccept'            => $this->getText('banner-accept-text'),
+            'textReject'            => $this->getText('banner-reject-text'),
+            'textReadMore'          => $this->getText('banner-readMore-text'),
+            'textSettings'          => $this->getText('banner-settings-text'),
+            'textSave'              => $this->getText('banner-save-text'),
             'privacyPageUrl'        => $this->getPrivacyPageUrl(),
             'bannerColor'           => sanitize_hex_color($this->getOption('banner-color') ?: '') ?: '#FFFFFF',
             'bannerTextColor'       => sanitize_hex_color($this->getOption('banner-text-color') ?: '') ?: '#333333',
@@ -276,13 +308,9 @@ class Front
         ];
     }
 
-    private function isBannerEnabled(): bool
+    private function isBannerShown(): bool
     {
-        $privacyPage = get_option('wp_page_for_privacy_policy');
-
-        return (bool) $this->getOption('banner-active')
-            && $privacyPage
-            && get_post_status($privacyPage) === 'publish';
+        return Setup::missing() === [] || current_user_can('manage_options');
     }
 
     private function getTagId(): string
@@ -305,31 +333,55 @@ class Front
         return get_option($key, false);
     }
 
-    private function getDefaultBannerText(): string
+    private function getText(string $field): string
     {
-        $siteName = get_bloginfo('name');
-        $lang = $this->i18n->getCurrentLanguage();
+        $lang = $this->i18n->hasWpml() ? $this->i18n->getCurrentLanguage() : null;
+        $value = $this->getI18nOption($field, $lang);
 
-        $defaults = [
-            'fr' => $siteName . ' utilise des cookies pour vous offrir une expérience plus fluide, adapter les contenus à vos préférences et analyser les performances générales.',
-            'en' => $siteName . ' uses cookies to offer you a smoother experience, tailor content to your preferences, and analyze overall performance.',
-            'es' => $siteName . ' utiliza cookies para ofrecerte una experiencia más fluida, adaptar los contenidos a tus preferencias y analizar el rendimiento general.',
-        ];
+        if (is_string($value) && trim($value) !== '') {
+            return $value;
+        }
 
-        return $this->i18n->getDefault($defaults, $lang);
+        return str_replace(
+            '{site_name}',
+            get_bloginfo('name'),
+            $this->i18n->getDefault($this->getTextDefaults()[$field] ?? [], $this->i18n->getCurrentLanguage())
+        );
+    }
+
+    private function getTextDefaults(): array
+    {
+        if ($this->textDefaults === null) {
+            $this->textDefaults = [];
+            $config = require UMANI_CC_DIR . '/app/Config/options.php';
+
+            foreach ($config as $section) {
+                foreach ($section['fields'] as $key => $field) {
+                    if (!empty($field['defaults'])) {
+                        $this->textDefaults[$key] = $field['defaults'];
+                    }
+                }
+            }
+        }
+
+        return $this->textDefaults;
+    }
+
+    private function getPrivacyPageId(): int
+    {
+        $pageId = Setup::privacyPageId();
+
+        if ($pageId && $this->i18n->hasWpml()) {
+            $pageId = (int) apply_filters('wpml_object_id', $pageId, 'page', true);
+        }
+
+        return $pageId;
     }
 
     private function getPrivacyPageUrl(): string
     {
-        $pageId = get_option('wp_page_for_privacy_policy');
-        if (!$pageId || get_post_status($pageId) !== 'publish') {
-            return '';
-        }
+        $pageId = $this->getPrivacyPageId();
 
-        if ($this->i18n->hasWpml()) {
-            $pageId = apply_filters('wpml_object_id', $pageId, 'page', true);
-        }
-
-        return get_permalink($pageId) ?: '';
+        return $pageId ? (get_permalink($pageId) ?: '') : '';
     }
 }

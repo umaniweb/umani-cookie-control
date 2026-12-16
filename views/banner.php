@@ -3,6 +3,10 @@
 <div id="umani-cc-wrap" aria-label="<?php esc_attr_e('Bannière de consentement aux cookies', 'umani-cookie-control'); ?>" role="dialog">
     <div id="umani-cc-banner">
 
+        <?php if ($testNotice) : ?>
+            <p class="umani-cc-test"><?php echo wp_kses($testNotice, ['a' => ['href' => []]]); ?></p>
+        <?php endif; ?>
+
         <div id="umani-cc-main">
             <div class="umani-cc-text">
                 <?php echo esc_html($bannerText); ?>

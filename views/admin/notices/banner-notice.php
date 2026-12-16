@@ -1,22 +1,12 @@
 <?php defined('ABSPATH') || exit; ?>
 
-<?php if (empty($state['hasPrivacy']) || empty($state['hasTracking'])) : ?>
+<?php $missing = \UMANI\Setup::describeMissing(); ?>
+<?php if ($missing !== '') : ?>
     <div class="notice notice-warning">
-        <p><strong>La bannière ne peut pas encore être configurée.</strong> Il manque :</p>
-        <ul class="ul-disc">
-            <?php if (empty($state['hasTracking'])) : ?>
-                <li>
-                    un tag à piloter, à renseigner dans
-                    <a href="<?php echo esc_url(admin_url('admin.php?page=' . UMANI_CC_SLUG . '-code-insertion')); ?>">Tags et code</a>
-                </li>
-            <?php endif; ?>
-            <?php if (empty($state['hasPrivacy'])) : ?>
-                <li>
-                    une page de politique de confidentialité publiée, à définir dans
-                    <a href="<?php echo esc_url(admin_url('options-privacy.php')); ?>">Réglages &rsaquo; Vie privée</a>
-                </li>
-            <?php endif; ?>
-        </ul>
+        <p>
+            <strong>Bannière en mode test</strong>&nbsp;: il manque <?php echo wp_kses($missing, ['a' => ['href' => []]]); ?>.
+            En attendant, la bannière activée ne s'affiche qu'aux administrateurs connectés, avec une ligne qui dit ce qui manque.
+        </p>
     </div>
 <?php endif; ?>
 
